@@ -1,0 +1,1503 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>秩宇表單簽核系統</title>
+<style>
+  :root{
+    --ink:#1c1917;
+    --paper:#faf8f5;
+    --paper-2:#f0ede7;
+    --line:#ddd6cc;
+    --accent:#d4622a;
+    --accent-dark:#a84c1f;
+    --accent-soft:#f5e2d3;
+    --green:#3f7a5c;
+    --green-soft:#e2efe8;
+    --amber:#b7871f;
+    --amber-soft:#f7edd8;
+    --gray:#8a8478;
+    --radius:10px;
+    --shadow: 0 1px 2px rgba(28,25,23,0.06), 0 4px 16px rgba(28,25,23,0.06);
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    font-family:"Noto Sans TC","Microsoft JhengHei","PingFang TC",-apple-system,BlinkMacSystemFont,sans-serif;
+    background:var(--paper);
+    color:var(--ink);
+    -webkit-font-smoothing:antialiased;
+  }
+  #app{min-height:100vh;display:flex;flex-direction:column;}
+
+  /* ===== Top bar ===== */
+  .topbar{
+    display:flex;align-items:center;justify-content:space-between;
+    padding:14px 24px;border-bottom:1px solid var(--line);
+    background:var(--ink);color:#f5f1ea;
+    position:sticky;top:0;z-index:20;
+  }
+  .brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:16px;letter-spacing:.02em;}
+  .brand .mark{width:26px;height:26px;border-radius:6px;background:var(--accent);display:flex;align-items:center;justify-content:center;font-size:13px;color:#fff;font-weight:800;}
+  .nav{display:flex;gap:4px;flex-wrap:wrap;}
+  .nav button{
+    background:transparent;border:1px solid transparent;color:#e8e2d8;
+    padding:7px 12px;border-radius:8px;font-size:13.5px;cursor:pointer;
+    font-family:inherit; transition:background .15s, color .15s;
+    white-space:nowrap;
+  }
+  .nav button:hover{background:rgba(255,255,255,.08);}
+  .nav button.active{background:var(--accent);color:#fff;font-weight:700;}
+  .mode-pill{
+    font-size:11.5px;padding:5px 10px;border-radius:99px;border:1px solid rgba(255,255,255,.25);
+    color:#f5f1ea;background:rgba(255,255,255,.06);cursor:pointer;white-space:nowrap;
+  }
+  .mode-pill.on{background:var(--accent);border-color:var(--accent);font-weight:700;}
+
+  main{flex:1;padding:28px 24px 60px;max-width:1080px;margin:0 auto;width:100%;}
+  h1.page-title{font-size:22px;margin:0 0 4px;font-weight:800;}
+  p.page-sub{color:var(--gray);margin:0 0 24px;font-size:13.5px;}
+
+  /* ===== Cards / grid ===== */
+  .grid-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:14px;}
+  .tpl-card{
+    background:#fff;border:1px solid var(--line);border-radius:var(--radius);
+    padding:18px;cursor:pointer;transition:transform .12s, box-shadow .12s, border-color .12s;
+    text-align:left;
+  }
+  .tpl-card:hover{transform:translateY(-2px);box-shadow:var(--shadow);border-color:var(--accent);}
+  .tpl-card .code{font-size:11px;color:var(--accent-dark);font-weight:800;letter-spacing:.08em;}
+  .tpl-card .name{font-size:16.5px;font-weight:800;margin:6px 0 4px;}
+  .tpl-card .desc{font-size:12.5px;color:var(--gray);line-height:1.5;}
+
+  /* ===== Form list ===== */
+  .toolbar{display:flex;gap:10px;align-items:center;margin-bottom:16px;flex-wrap:wrap;}
+  select,input[type=text],input[type=date],input[type=number],textarea{
+    font-family:inherit;font-size:13.5px;padding:8px 10px;border:1px solid var(--line);
+    border-radius:8px;background:#fff;color:var(--ink);
+  }
+  textarea{resize:vertical;min-height:64px;width:100%;}
+  .btn{
+    font-family:inherit;font-size:13.5px;font-weight:700;padding:9px 16px;border-radius:8px;
+    border:1px solid var(--ink);background:var(--ink);color:#fff;cursor:pointer;
+    transition:opacity .12s; display:inline-flex;align-items:center;gap:6px;
+  }
+  .btn:hover{opacity:.85;}
+  .btn.primary{background:var(--accent);border-color:var(--accent);}
+  .btn.outline{background:transparent;color:var(--ink);}
+  .btn.ghost{background:transparent;border-color:transparent;color:var(--gray);}
+  .btn.small{padding:5px 10px;font-size:12px;}
+  .btn.danger{background:#a83a2f;border-color:#a83a2f;}
+  .btn:disabled{opacity:.4;cursor:not-allowed;}
+
+  .list-row{
+    display:flex;align-items:center;justify-content:space-between;gap:12px;
+    background:#fff;border:1px solid var(--line);border-radius:var(--radius);
+    padding:14px 16px;margin-bottom:10px;cursor:pointer;transition:border-color .12s;
+  }
+  .list-row:hover{border-color:var(--accent);}
+  .list-row .meta{display:flex;flex-direction:column;gap:3px;}
+  .list-row .title-line{font-weight:700;font-size:14.5px;display:flex;align-items:center;gap:8px;}
+  .list-row .sub-line{font-size:12px;color:var(--gray);}
+  .badge{font-size:11px;font-weight:700;padding:3px 9px;border-radius:99px;white-space:nowrap;}
+  .badge.draft{background:var(--paper-2);color:var(--gray);}
+  .badge.pending{background:var(--amber-soft);color:var(--amber);}
+  .badge.done{background:var(--green-soft);color:var(--green);}
+  .empty{color:var(--gray);font-size:13.5px;padding:30px 0;text-align:center;border:1px dashed var(--line);border-radius:var(--radius);}
+
+  /* ===== Field form ===== */
+  .field-block{margin-bottom:18px;}
+  .field-block label.flabel{display:block;font-size:13px;font-weight:700;margin-bottom:6px;color:#3a3630;}
+  .field-block .hint{font-size:11.5px;color:var(--gray);margin-top:4px;}
+  .field-block input[type=text],.field-block input[type=date],.field-block input[type=number]{width:100%;}
+  .row2{display:grid;grid-template-columns:1fr 1fr;gap:16px;}
+  .chip-group{display:flex;gap:8px;flex-wrap:wrap;}
+  .chip{
+    padding:7px 13px;border-radius:99px;border:1px solid var(--line);font-size:12.5px;cursor:pointer;
+    background:#fff; user-select:none;
+  }
+  .chip.selected{background:var(--ink);color:#fff;border-color:var(--ink);}
+
+  .item-table{width:100%;border-collapse:collapse;margin-bottom:8px;}
+  .item-table th{font-size:11.5px;color:var(--gray);text-align:left;padding:4px 8px;border-bottom:1px solid var(--line);}
+  .item-table td{padding:4px;border-bottom:1px solid var(--paper-2);}
+  .item-table input{width:100%;}
+  .item-table .rm{color:#a83a2f;cursor:pointer;font-size:16px;padding:0 6px;}
+  .total-line{display:flex;justify-content:flex-end;gap:8px;font-size:13.5px;font-weight:700;padding:6px 4px;}
+
+  .card-panel{background:#fff;border:1px solid var(--line);border-radius:var(--radius);padding:22px;margin-bottom:18px;}
+  .section-title{font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.06em;color:var(--accent-dark);margin:0 0 14px;}
+
+  /* ===== Sign panel ===== */
+  .sig-select{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:12px;}
+  .sig-preview-box{
+    border:1px dashed var(--line);border-radius:8px;background:var(--paper-2);
+    width:180px;height:80px;display:flex;align-items:center;justify-content:center;overflow:hidden;
+  }
+  .sig-preview-box img{max-width:100%;max-height:100%;}
+  .sig-preview-box.empty{color:var(--gray);font-size:11.5px;}
+
+  .roster-item{
+    display:flex;align-items:center;justify-content:space-between;background:#fff;border:1px solid var(--line);
+    border-radius:var(--radius);padding:12px 14px;margin-bottom:8px;
+  }
+  .roster-item .who{display:flex;align-items:center;gap:12px;}
+  .roster-item .sig-thumb{width:88px;height:44px;border:1px solid var(--line);border-radius:6px;background:#fff;display:flex;align-items:center;justify-content:center;overflow:hidden;}
+  .roster-item .sig-thumb img{max-width:100%;max-height:100%;}
+  .role-tag{font-size:10.5px;font-weight:800;padding:2px 8px;border-radius:99px;background:var(--accent-soft);color:var(--accent-dark);}
+  .role-tag.manager{background:var(--ink);color:#fff;}
+
+  .modal-backdrop{position:fixed;inset:0;background:rgba(28,25,23,.5);display:flex;align-items:center;justify-content:center;z-index:100;padding:20px;}
+  .modal{background:#fff;border-radius:14px;padding:24px;max-width:460px;width:100%;box-shadow:0 20px 60px rgba(0,0,0,.3);}
+  .modal h3{margin:0 0 14px;font-size:17px;}
+  canvas.pad{border:1px solid var(--line);border-radius:8px;background:#fdfcfa;touch-action:none;width:100%;height:160px;}
+  .modal-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:16px;}
+
+  .status-track{display:flex;align-items:center;gap:0;margin:4px 0 22px;}
+  .status-step{display:flex;flex-direction:column;align-items:center;flex:1;position:relative;}
+  .status-step .dot{width:26px;height:26px;border-radius:50%;background:var(--paper-2);border:2px solid var(--line);display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:800;color:var(--gray);z-index:2;}
+  .status-step.active .dot{background:var(--accent);border-color:var(--accent);color:#fff;}
+  .status-step.done .dot{background:var(--green);border-color:var(--green);color:#fff;}
+  .status-step .lbl{font-size:11px;margin-top:6px;color:var(--gray);text-align:center;}
+  .status-step.active .lbl,.status-step.done .lbl{color:var(--ink);font-weight:700;}
+  .status-step .bar{position:absolute;top:13px;left:50%;width:100%;height:2px;background:var(--line);z-index:1;}
+  .status-step.done .bar{background:var(--green);}
+  .status-step:first-child .bar{display:none;}
+
+  .kv{display:grid;grid-template-columns:130px 1fr;gap:6px 12px;font-size:13.5px;margin-bottom:6px;}
+  .kv .k{color:var(--gray);}
+  .kv .v{font-weight:600;word-break:break-word;}
+
+  .lock-note{display:flex;align-items:center;gap:8px;background:var(--paper-2);border-radius:8px;padding:10px 14px;font-size:12.5px;color:#57524a;margin-bottom:16px;}
+
+  .back-link{background:none;border:none;color:var(--gray);font-size:13px;cursor:pointer;padding:0;margin-bottom:14px;display:inline-flex;align-items:center;gap:4px;font-family:inherit;}
+  .back-link:hover{color:var(--ink);}
+
+  /* ===== Print sheet ===== */
+  .print-wrap{background:#fff;border:1px solid var(--line);border-radius:var(--radius);padding:0;overflow:hidden;}
+  .sheet{padding:34px 30px;}
+  .sheet .code-tag{font-size:11px;color:#666;}
+  .sheet .head{display:flex;align-items:center;gap:14px;justify-content:center;margin:6px 0 4px;}
+  .sheet .head img{height:34px;}
+  .sheet .head .co{font-size:19px;font-weight:800;text-align:center;}
+  .sheet .head-title{text-align:center;font-size:16px;font-weight:800;margin-bottom:14px;}
+  table.doc{width:100%;border-collapse:collapse;font-size:12px;table-layout:auto;}
+  table.doc td, table.doc th{border:1px solid #333;padding:5px 7px;vertical-align:middle;word-break:break-word;}
+  table.doc td.label{background:#f7f5f1;font-weight:700;white-space:nowrap;width:1%;}
+  table.doc td.center{text-align:center;}
+  .sig-role-label{font-weight:700;margin-bottom:4px;white-space:nowrap;}
+  .sig-cell{display:flex;flex-direction:column;align-items:center;gap:2px;min-height:46px;justify-content:center;}
+  .sig-cell img{max-height:32px;max-width:90%;}
+  .sig-cell .ts{font-size:9px;color:#666;white-space:nowrap;}
+  .foot-note{font-size:11px;color:#555;margin-top:10px;line-height:1.7;}
+  .print-toolbar{display:flex;justify-content:space-between;align-items:center;padding:14px 20px;border-bottom:1px solid var(--line);background:var(--paper-2);}
+  @media print{
+    .topbar,.print-toolbar,main > .back-link{display:none !important;}
+    body{background:#fff;}
+    main{padding:0;max-width:none;}
+    .print-wrap{border:none;border-radius:0;}
+    .sheet{padding:0;}
+  }
+</style>
+</head>
+<body>
+<div id="app"></div>
+
+<script>
+/* ============================================================
+   秩宇表單簽核系統 — single-file app
+   Data is stored via window.storage (shared = true) so every
+   teammate who opens this artifact sees the same forms/roster.
+   ============================================================ */
+
+const LOGO_B64 = "iVBORw0KGgoAAAANSUhEUgAAAQgAAACgCAYAAADwzvLIAAAAAXNSR0IArs4c6QAAAIRlWElmTU0AKgAAAAgABQESAAMAAAABAAEAAAEaAAUAAAABAAAASgEbAAUAAAABAAAAUgEoAAMAAAABAAIAAIdpAAQAAAABAAAAWgAAAAAAAADcAAAAAQAAANwAAAABAAOgAQADAAAAAQABAACgAgAEAAAAAQAAAQigAwAEAAAAAQAAAKAAAAAAgSOblgAAAAlwSFlzAAAh1QAAIdUBBJy0nQAAGIFJREFUeAHtmge85eOZxzMEM3oLgjGjRAthdSMYTPTesmQZdpWwElEWEb0FsRYrEruRTJRElJBoiSRG+2B1Ijozw4hexujB7u87/o88+zrn3HPPPffeOXd+z+fzm7f8n7f8v/f/1jOf+5zNBEzABEzABEzABEzABEzABEzABEzABEzABEzABEzABEzABEzABEzABEzABEzABEzABEzABEzABEzABEzABEzABEzABEzABEzABEzABEzABEzABEzABEzABEzABEzABEzABEzABEzABEzABEzABEzABEzABEzABEzABEzABEzABEzABEzABEzABEzABEzABEzABEzABEzABEzABEzABEzABEzABEzABEzABEzABEzABEzABEzABEzABEzABEzABEzABEzABEzABEzABEzABEzABEzABEzABEzABEzABEzABEzABEzABEzABEzABEzABEzABEzABEzABEzABEzABEzABEzABEzABEzABEzABEzABEzABEzABEzABEzABEzABEzABEzABEzABEzABEzABEzABAYqgUED9cU67L1WUH83l/636vfnFV4r3V2lHZiACUyjBGbUe98mMTmEJim+mGQzAROYxgn8i94/JoYIvzWNM/HrTyUEfMRo/g8xs1yHSotW4RcUzibB8APpdel5aYI0vooraGjz6inHiGHJ617Fvyq9m/IcNQETmAoJMBnsIV0sPSExaGOVbxS+Kj+ODadI60lMLrXsVGXmej5SepNajs4zgf4gwOpn+/8EZlByQ4mt//rSHFJP7WFV8CvpAmlcVdlyCm+XZq3SBL+WtkvpToyepE6vU3X8dIW8U2/Z/Kr4QmlILzTwpOrkG2DSnmaN23Lb3wlsqehh0pp/z/o09rFiE6WnpPHSi9IbEvl8oPNIC0uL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xktzSGFrKELZ46uMPav0dQo3kCjPEWMeiUEfRhpNJ/1eYlLZTiKPSWDBSvMrnFdi4qCdsyXsMIn0y9LKks0Eeo0AW92rJD6466UZpWznKsGzEIOX1aodxmBk9aXOqP8txXeWessuU8W0Nbpq4E6FH0vrVWmCgyV8fkxC9iOJNKtztnKCYPL4ocTAxT/E+70qPSKxE+EYgs0nsQN4X3qpipMu9YrymETuk7BDJeo+moTNBHqbANtszrl88NlI8/HGh054XnZoMT69ym0vPSDlutlqj5J600ao8o+kO6QdJdpnF8VqHjavItwDcP7fqArZznMxmK2cIOIZky4rOxe7u0kHSCdJv5SohzbZbQyu0k8oZHfDEWeFQl9RemmJcE0JO0yiDhjaTKBfCHCE+JOUB/BEpctB0p3OMXC+Id0s5XqJXystLvW2DVIDv5No87Uq3ExhaccqA5/YDRxfOihdThDrKG8raY4avpG1jSLUy2SBfU8ifbbEjqI0dnRrS9wXcTmJxQSxwydJ/2sCfU9gdzXJh5vFCn+gtKrUaBDo8RRjkuEMvrXEUWWclOsj/ldpPwnfvrKvqaHoB0eMGWo0vJDy2EHgN0mqdfHHboTnJ0vYNyXSTDy3SRdIp0k8P0u6TposvSCNlDDe+yjpbekt6SbpQukiiQmanQx1sstgosCOlMjbiYStbwgM6ptmOqYVBtGxUmxrc8c/VmKi9LQ0XuKDZxB9JHFcmUcaKi0mDZdqTSYMovOl/5CekfrSpldjR0gLSJdIY6VatrsyV5Puls6r4bCo8g6R2P1wj8NqzzEBZhwJmBxnlzB+snxOul1iNzBBygarTSXKMjlh3Es8LN0qMeG8I2EbSUy6/y3dK9lMoF8IsLqx/b5citWUlasn+ovKHy0xIGwm0DEEBnVMT/uno8PV7KhKKylkhzBY6srYKTwm3SJx9v8fKVZCRW0m0BkEPEE0/3eaWa5MEGyxOZvPJ80mwZCf9F6XODtPkMZXcQU2EzABEzABEzABEzABEzABEzABEzABEzABEzABEzABEzABEzABEzABEzABEzABEzABEzABEzABEzABEzABEzABEzABEzABEzABEzABEzABEzABEzABEzABEzABEzABEzABEzABEzABEzABEzABEzABEzABEzABEzABEzABEzABEzABEzABEzABEzABEzABEzABEzABEzABEzABEzABEzABEzABEzABEzABEzABEzABEzABEzABEzABEzABEzABEzABEzABEzABEzABEzABEzABEzABEzABEzABEzABEzABEzABEzABEzABEzABEzABEzABEzABEzABEzABEzABEzABEzABEzABEzABEzABEzABEzABEzABEzABEzABEzABEzABEzABEzABEzABEzABEzABEzABEzABEzABEzABEzABEzABEzABEzCBAU3g/wDaiIw6S77euAAAAABJRU5ErkJggg==";
+const LOGO_SRC = "data:image/png;base64," + LOGO_B64;
+const COMPANY = "秩宇股份有限公司";
+const MANAGER_PASSWORD = "001122";
+
+/* ---------------- Templates ---------------- */
+const EVIDENCE_FIELD = { type:'evidence' };
+const PAYMETHOD_FIELD = { type:'payMethod' };
+
+const TEMPLATES = {
+  B01: {
+    id:'B01', code:'表 B01', name:'文件用印申請單',
+    desc:'用印文件、合約書、報價單等對外文件的用印申請。',
+    signerLabel:'申請人', managerLabel:'部門主管',
+    approvalChain:['申請人','部門主管','總經理','財務部','董事長'],
+    fields:[
+      {key:'seal_company', label:'擬用印公司名', type:'text', default:COMPANY},
+      {key:'apply_unit', label:'申請單位', type:'text'},
+      {key:'apply_date', label:'申請日期', type:'date'},
+      {key:'doc_keeper', label:'文件保管人', type:'text'},
+      {key:'archive_date', label:'文件歸檔日', type:'date'},
+      {key:'reason', label:'事由', type:'textarea'},
+      {key:'doc_type', label:'用印文件類型', type:'checkboxOther', options:['業務合作合約書','報價單','對外公文']},
+      {key:'seal_type', label:'所需用章類型', type:'checkboxOther', options:['公司大小章','發票章','騎縫章']},
+    ],
+    footNote:'1. 流程：申請單位→部門主管→總經理→財務部→董事長\n2. 本申請單用於經公司核定後之對外公函、合約書及其他等文件需要用印時使用。'
+  },
+  B02: {
+    id:'B02', code:'表 B02', name:'部門需求單',
+    desc:'部門間調撥或對外請購前的需求申請。',
+    signerLabel:'申請人', managerLabel:'部門主管',
+    approvalChain:['申請人','部門主管','總經理','財會部','董事長'],
+    fields:[
+      {key:'req_type', label:'需求類型', type:'radio', options:['調撥','請購']},
+      {key:'apply_unit', label:'申請單位', type:'text'},
+      {key:'apply_date', label:'申請日期', type:'date'},
+      {key:'req_item', label:'需求項目', type:'text'},
+      {key:'eval_attach', label:'評估附件', type:'text'},
+      {key:'reason', label:'事由說明', type:'textarea'},
+      {key:'qty', label:'申請數量', type:'text'},
+      {key:'budget', label:'預計動支金額', type:'number'},
+      {key:'need_date', label:'預計需求日期', type:'date'},
+    ]
+  },
+  B03: {
+    id:'B03', code:'表 B03', name:'請款單',
+    desc:'向廠商或個人請款付款的申請。',
+    signerLabel:'申請人', managerLabel:'單位主管',
+    approvalChain:['申請人','單位主管','總經理','財會部','董事長'],
+    fields:[
+      {key:'apply_date', label:'申請日期', type:'date'},
+      {key:'payee', label:'受款人', type:'text'},
+      {key:'items', label:'摘要／用途說明', type:'itemTable', columns:[
+        {key:'dept',label:'隸屬部門'},{key:'desc',label:'摘要/用途說明'},{key:'amount',label:'金額',numeric:true}
+      ]},
+      {key:'evidence', label:'檢附憑證', ...EVIDENCE_FIELD},
+      {key:'pay_deadline', label:'付款期限', type:'date'},
+      {key:'pay_method', label:'付款方式', ...PAYMETHOD_FIELD},
+      {key:'bank', label:'匯款銀行', type:'text'},
+      {key:'account_name', label:'戶名', type:'text'},
+      {key:'account_no', label:'帳號', type:'text'},
+      {key:'prepaid', label:'已預支', type:'number'},
+      {key:'to_supplement', label:'應補', type:'number'},
+      {key:'to_refund', label:'應退', type:'number'},
+    ]
+  },
+  B04: {
+    id:'B04', code:'表 B04', name:'預支單',
+    desc:'因公務需要先行預支款項的申請。',
+    signerLabel:'申請人', managerLabel:'單位主管',
+    approvalChain:['申請人','單位主管','總經理','財會部','董事長'],
+    fields:[
+      {key:'apply_date', label:'申請日期', type:'date'},
+      {key:'payee', label:'受款人', type:'text'},
+      {key:'items', label:'摘要／用途說明', type:'itemTable', columns:[
+        {key:'dept',label:'隸屬部門'},{key:'desc',label:'摘要/用途說明'},{key:'amount',label:'金額',numeric:true}
+      ]},
+      {key:'evidence', label:'檢附憑證', ...EVIDENCE_FIELD},
+      {key:'pay_deadline', label:'付款期限', type:'date'},
+      {key:'pay_method', label:'付款方式', ...PAYMETHOD_FIELD},
+      {key:'bank', label:'匯款銀行', type:'text'},
+      {key:'account_name', label:'戶名', type:'text'},
+      {key:'account_no', label:'帳號', type:'text'},
+      {key:'prepaid', label:'已預支', type:'number'},
+      {key:'to_supplement', label:'應補', type:'number'},
+      {key:'to_refund', label:'應退', type:'number'},
+    ]
+  },
+  B05: {
+    id:'B05', code:'表 B05', name:'核銷單',
+    desc:'預支經費使用後的核銷。',
+    signerLabel:'申請人', managerLabel:'單位主管',
+    approvalChain:['申請人','單位主管','總經理','財會部','董事長'],
+    fields:[
+      {key:'apply_date', label:'申請日期', type:'date'},
+      {key:'apply_dept', label:'申請部門', type:'text'},
+      {key:'fund_dept', label:'款項歸屬部門', type:'text'},
+      {key:'items', label:'摘要／用途說明', type:'itemTable', columns:[
+        {key:'desc',label:'摘要/用途說明'},{key:'amount',label:'核銷金額',numeric:true}
+      ]},
+      {key:'evidence', label:'檢附憑證', ...EVIDENCE_FIELD},
+      {key:'prepaid_amount', label:'預支金額', type:'number'},
+      {key:'prepaid_date', label:'預支日期', type:'date'},
+    ]
+  },
+  B07: {
+    id:'B07', code:'表 B07', name:'零用金預支單',
+    desc:'單筆不超過 $2,000 的零用金預支。',
+    signerLabel:'申請人', managerLabel:'部門主管',
+    approvalChain:['申請人','部門主管','零用金保管人','財會部','董事長'],
+    fields:[
+      {key:'apply_date', label:'申請日期', type:'date'},
+      {key:'apply_dept', label:'申請部門', type:'text'},
+      {key:'items', label:'摘要／用途說明', type:'itemTable', columns:[
+        {key:'desc',label:'摘要/用途說明'},{key:'amount',label:'金額',numeric:true}
+      ]},
+      {key:'evidence', label:'檢附憑證', ...EVIDENCE_FIELD},
+      {key:'receiver_note', label:'領款人簽收（親簽/蓋章並加註日期）', type:'text'},
+    ],
+    footNote:'【備註】1. 申請金額不得高於 $2,000，如高於 $2,000 請填寫費用請款單。\n2. 單筆支出如超過新台幣 $2,000 元上限，不得為規避而拆解為數筆以零用金支付。\n3. 不得由零用金支付範圍：(一) 各項公司專案款項(與廠商相關費用需確認是否列入成本)。(二) 財產之購置(固定資產／雜項購置)。(三) 廠商款項採匯款方式支付者。'
+  },
+  B09: {
+    id:'B09', code:'表 B09', name:'銷貨單',
+    desc:'客戶銷貨與電子發票開立申請。',
+    signerLabel:'申請人', managerLabel:'單位主管',
+    approvalChain:['申請人','單位主管','財會部'],
+    fields:[
+      {key:'apply_date', label:'申請日期', type:'date'},
+      {key:'dept', label:'所屬部門', type:'text'},
+      {key:'customer_name', label:'客戶名稱', type:'text'},
+      {key:'customer_tax_id', label:'客戶統一編號', type:'text'},
+      {key:'customer_email', label:'客戶電子郵件地址', type:'text'},
+      {key:'items', label:'品名／數量／單價', type:'itemTable', columns:[
+        {key:'name',label:'品名'},{key:'qty',label:'數量',numeric:true},{key:'price',label:'單價',numeric:true},{key:'amount',label:'金額',numeric:true,computed:true}
+      ]},
+      {key:'tax', label:'稅額', type:'number'},
+      {key:'invoice_qty', label:'電子發票張數', type:'text'},
+    ],
+    footNote:'註：(1) 若為個人消費者免填統一編號、電子郵件。若品號眾多，請另附明細，並以電子郵件檔案或 Teams 訊息提供會計人員。上欄若無填寫則一律寄送至申請人電子信箱。'
+  },
+};
+const TEMPLATE_ORDER = ['B01','B02','B03','B04','B05','B07','B09'];
+
+/* ---------------- Storage helpers ---------------- */
+async function loadRoster(){
+  try{ const r = await window.storage.get('roster', true); return r? JSON.parse(r.value): []; }
+  catch(e){ return []; }
+}
+async function saveRoster(list){ await window.storage.set('roster', JSON.stringify(list), true); }
+
+async function loadFormIds(){
+  try{ const r = await window.storage.get('form_ids', true); return r? JSON.parse(r.value): []; }
+  catch(e){ return []; }
+}
+async function saveFormIds(ids){ await window.storage.set('form_ids', JSON.stringify(ids), true); }
+
+async function loadForm(id){
+  try{ const r = await window.storage.get('form:'+id, true); return r? JSON.parse(r.value): null; }
+  catch(e){ return null; }
+}
+async function saveForm(f){ await window.storage.set('form:'+f.id, JSON.stringify(f), true); }
+
+function newId(){ return Date.now().toString(36)+Math.random().toString(36).slice(2,7); }
+function fmtTs(ts){
+  if(!ts) return '';
+  const d = new Date(ts);
+  const p = n=>String(n).padStart(2,'0');
+  return `${d.getFullYear()}/${p(d.getMonth()+1)}/${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`;
+}
+function esc(s){ return (s==null?'':String(s)).replace(/[&<>"']/g, m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m])); }
+function nl2br(s){ return esc(s||'').replace(/\n/g,'<br>'); }
+function todayStr(){
+  const d = new Date();
+  const p = n=>String(n).padStart(2,'0');
+  return `${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}`;
+}
+
+/* ---------------- Global state ---------------- */
+const STATE = {
+  view:'dashboard',
+  managerMode:false,
+  roster:[],
+  forms:[],
+  currentTemplateId:null,
+  currentFormId:null,
+  draft:null,          // in-memory editable copy of a form
+  filterStatus:'all',
+  filterMine:'',
+  signModal:null,      // { role:'applicant'|'manager' }
+  rosterModal:false,
+  padCtx:null,
+  padDrawing:false,
+  padHasInk:false,
+  padName:'',
+  padRole:'member',
+  toast:null,
+};
+
+async function bootAndRender(){
+  STATE.roster = await loadRoster();
+  const ids = await loadFormIds();
+  const forms = await Promise.all(ids.map(loadForm));
+  STATE.forms = forms.filter(Boolean).sort((a,b)=> b.updatedAt - a.updatedAt);
+  render();
+}
+
+function setView(v, extra){
+  STATE.view = v;
+  Object.assign(STATE, extra||{});
+  render();
+}
+
+/* ---------------- Field defaults / draft creation ---------------- */
+function blankValueFor(f){
+  if(f.key==='apply_date' && f.type==='date') return todayStr();
+  switch(f.type){
+    case 'checkboxOther': return {selected:[], other:''};
+    case 'evidence': return {invoice:false, invoiceCount:'', invoiceNo:'', receipt:false, receiptCount:'', other:false, otherText:''};
+    case 'payMethod': return {method:'', checkDays:''};
+    case 'itemTable': return [ blankItemRow(f) ];
+    case 'radio': return '';
+    default: return f.default || '';
+  }
+}
+function blankItemRow(f){
+  const row = {};
+  f.columns.forEach(c=> row[c.key] = (c.key==='dept'? '品牌行銷策略部' : ''));
+  return row;
+}
+function newDraft(templateId){
+  const tpl = TEMPLATES[templateId];
+  const data = {};
+  tpl.fields.forEach(f=> data[f.key] = blankValueFor(f));
+  return {
+    id:newId(),
+    templateId,
+    formName:'',
+    status:'draft', // draft -> pending_manager -> completed
+    data,
+    applicant:null,   // {name, signature, signedAt}
+    manager:null,     // {name, signature, signedAt}
+    createdAt:Date.now(),
+    updatedAt:Date.now(),
+  };
+}
+
+/* ---------------- Render root ---------------- */
+function render(){
+  const app = document.getElementById('app');
+  document.title = '秩宇表單簽核系統';
+  app.innerHTML = topbarHTML() + `<main>${mainHTML()}</main>`;
+  wireGlobalEvents();
+  wireViewEvents();
+}
+
+function topbarHTML(){
+  const tabs = [
+    ['dashboard','總覽'],
+    ['newForm','新增表單'],
+    ['roster','簽名建檔'],
+  ];
+  return `
+  <div class="topbar">
+    <div class="brand"><span class="mark">秩</span> 秩宇表單簽核系統</div>
+    <div class="nav">
+      ${tabs.map(([v,l])=>`<button data-nav="${v}" class="${STATE.view===v?'active':''}">${l}</button>`).join('')}
+      <button data-nav="managerQueue" class="${STATE.view==='managerQueue'?'active':''}">主管簽核佇列</button>
+      <span class="mode-pill ${STATE.managerMode?'on':''}" id="modeToggle">${STATE.managerMode? '✓ 主管模式已開啟':'切換為主管模式'}</span>
+    </div>
+  </div>`;
+}
+
+function mainHTML(){
+  switch(STATE.view){
+    case 'dashboard': return dashboardHTML();
+    case 'newForm': return newFormHTML();
+    case 'fillForm': return fillFormHTML();
+    case 'formDetail': return formDetailHTML();
+    case 'managerQueue': return managerQueueHTML();
+    case 'roster': return rosterHTML();
+    case 'printView': return printViewHTML();
+    default: return '';
+  }
+}
+
+/* ================= Dashboard ================= */
+function dashboardHTML(){
+  const forms = STATE.forms.filter(f=>{
+    if(STATE.filterStatus!=='all' && f.status!==STATE.filterStatus) return false;
+    if(STATE.filterMine && f.applicant && f.applicant.name!==STATE.filterMine) return false;
+    return true;
+  });
+  const names = Array.from(new Set(STATE.roster.map(r=>r.name)));
+  return `
+    <h1 class="page-title">表單總覽</h1>
+    <p class="page-sub">所有組員建立的表單都會同步顯示在這裡。</p>
+    <div class="toolbar">
+      <select id="fStatus">
+        <option value="all" ${STATE.filterStatus==='all'?'selected':''}>全部狀態</option>
+        <option value="draft" ${STATE.filterStatus==='draft'?'selected':''}>草稿（尚未簽名）</option>
+        <option value="pending_manager" ${STATE.filterStatus==='pending_manager'?'selected':''}>待主管簽核</option>
+        <option value="completed" ${STATE.filterStatus==='completed'?'selected':''}>已完成（可列印）</option>
+      </select>
+      <select id="fMine">
+        <option value="">所有申請人</option>
+        ${names.map(n=>`<option value="${esc(n)}" ${STATE.filterMine===n?'selected':''}>${esc(n)}</option>`).join('')}
+      </select>
+      <span style="flex:1"></span>
+      <button class="btn primary" data-nav="newForm">＋ 新增表單</button>
+    </div>
+    ${forms.length? forms.map(formRowHTML).join('') : `<div class="empty">目前沒有符合條件的表單，點選右上角「新增表單」開始建立。</div>`}
+  `;
+}
+
+function statusBadge(status){
+  if(status==='draft') return `<span class="badge draft">草稿</span>`;
+  if(status==='pending_manager') return `<span class="badge pending">待主管簽核</span>`;
+  return `<span class="badge done">已完成</span>`;
+}
+
+function formRowHTML(f){
+  const tpl = TEMPLATES[f.templateId];
+  const title = formTitleText(f);
+  return `
+  <div class="list-row" data-open-form="${f.id}">
+    <div class="meta">
+      <div class="title-line">${statusBadge(f.status)} <span>${tpl.code} ${tpl.name}</span>${title? `<span style="color:var(--gray);font-weight:400;">— ${esc(title)}</span>`:''}</div>
+      <div class="sub-line">申請人：${f.applicant? esc(f.applicant.name):'尚未指定'} ・ 建立於 ${fmtTs(f.createdAt)}</div>
+    </div>
+    <div style="display:flex;gap:8px;align-items:center;">
+      ${f.status==='completed'? `<button class="btn small outline" data-print="${f.id}">列印</button>`:''}
+      <span style="color:var(--gray);">›</span>
+    </div>
+  </div>`;
+}
+function formTitleText(f){
+  if(f.formName) return f.formName;
+  const t = TEMPLATES[f.templateId];
+  if(t.id==='B09') return f.data.customer_name||'';
+  if(t.id==='B01') return f.data.apply_unit||'';
+  if(t.id==='B02') return f.data.req_item||'';
+  return f.data.payee||f.data.apply_dept||'';
+}
+
+/* ================= New form: template picker ================= */
+function newFormHTML(){
+  return `
+    <button class="back-link" data-nav="dashboard">← 返回總覽</button>
+    <h1 class="page-title">選擇表單類型</h1>
+    <p class="page-sub">選擇要建立的表單，填寫完成後可以指定簽名人送出簽核。</p>
+    <div class="grid-cards">
+      ${TEMPLATE_ORDER.map(id=>{
+        const t = TEMPLATES[id];
+        return `<button class="tpl-card" data-pick-template="${id}">
+          <div class="code">${t.code}</div>
+          <div class="name">${t.name}</div>
+          <div class="desc">${t.desc}</div>
+        </button>`;
+      }).join('')}
+    </div>
+  `;
+}
+
+/* ================= Fill form ================= */
+function isLocked(f){
+  if(f.status==='draft') return false;
+  if(f.status==='pending_manager' && STATE.managerMode) return false; // manager may edit before her own signature
+  return true;
+}
+function fillFormHTML(){
+  const f = STATE.draft;
+  const tpl = TEMPLATES[f.templateId];
+  const locked = isLocked(f);
+  const managerEditing = f.status==='pending_manager' && STATE.managerMode;
+  let subMsg;
+  if(f.status==='draft') subMsg = '填寫完成後，於下方選擇申請人並完成簽名即可送出主管簽核。';
+  else if(managerEditing) subMsg = '您正在以主管身分檢視此表單，內容可直接修改，修改後請記得儲存，再於下方完成簽核或駁回。';
+  else if(f.status==='pending_manager') subMsg = '此表單已送出，正在等待主管簽核，內容暫時鎖定，無法編輯。';
+  else subMsg = '此表單已完成簽核並鎖定，僅能檢視或列印。';
+  return `
+    <button class="back-link" data-nav="dashboard">← 返回總覽</button>
+    <h1 class="page-title">${tpl.code} ${tpl.name}</h1>
+    <p class="page-sub">${subMsg}</p>
+    ${statusTrackHTML(f)}
+    ${locked? `<div class="lock-note">🔒 表單已鎖定，僅能檢視內容。</div>`: managerEditing? `<div class="lock-note">✏️ 主管編輯模式：您可以直接修改組員提交的內容。</div>`:''}
+    <div class="card-panel">
+      <div class="section-title">表單名稱</div>
+      <div class="field-block" style="margin-bottom:0;">
+        <input type="text" id="formNameInput" placeholder="例如：260801_${tpl.name}_申請人姓名" value="${esc(f.formName||'')}" style="width:100%;" ${locked?'disabled':''}>
+        <div class="hint">命名規則建議：日期_檔案名稱_申請人。此名稱會用於列印檔案標題，以及在總覽列表中辨識這張表單。</div>
+      </div>
+      ${(!locked && f.status!=='draft')? `<div style="margin-top:12px;"><button class="btn small outline" id="saveManagerEditBtn">儲存修改</button></div>`:''}
+    </div>
+    <div class="card-panel">
+      <div class="section-title">表單內容</div>
+      <div id="fieldsHost">${tpl.fields.map(fld=>fieldBlockHTML(fld, f.data[fld.key], locked)).join('')}</div>
+    </div>
+    ${signSectionHTML(f, tpl)}
+  `;
+}
+
+function fieldBlockHTML(f, val, locked){
+  const dis = locked? 'disabled':'';
+  switch(f.type){
+    case 'text':
+      return `<div class="field-block"><label class="flabel">${f.label}</label><input type="text" data-field="${f.key}" value="${esc(val)}" ${dis}></div>`;
+    case 'number':
+      return `<div class="field-block"><label class="flabel">${f.label}</label><input type="number" data-field="${f.key}" value="${esc(val)}" ${dis}></div>`;
+    case 'date':
+      return `<div class="field-block"><label class="flabel">${f.label}</label><input type="date" data-field="${f.key}" value="${esc(val)}" ${dis}></div>`;
+    case 'textarea':
+      return `<div class="field-block"><label class="flabel">${f.label}</label><textarea data-field="${f.key}" ${dis}>${esc(val)}</textarea></div>`;
+    case 'radio':
+      return `<div class="field-block"><label class="flabel">${f.label}</label><div class="chip-group">${f.options.map(o=>`<span class="chip ${val===o?'selected':''}" ${locked?'':`data-radio="${f.key}" data-val="${esc(o)}"`}>${o}</span>`).join('')}</div></div>`;
+    case 'checkboxOther':
+      return `<div class="field-block"><label class="flabel">${f.label}</label><div class="chip-group">
+        ${f.options.map(o=>`<span class="chip ${val.selected.includes(o)?'selected':''}" ${locked?'':`data-chip="${f.key}" data-val="${esc(o)}"`}>${o}</span>`).join('')}
+        <input type="text" placeholder="其他…" data-field-sub="${f.key}.other" value="${esc(val.other)}" style="min-width:140px;" ${dis}>
+      </div></div>`;
+    case 'evidence':
+      return `<div class="field-block"><label class="flabel">${f.label}</label>
+        <div class="chip-group" style="margin-bottom:8px;">
+          <span class="chip ${val.invoice?'selected':''}" ${locked?'':`data-evi-toggle="invoice"`}>發票</span>
+          <input type="text" placeholder="張數" data-field-sub="evidence.invoiceCount" value="${esc(val.invoiceCount)}" style="width:70px" ${dis}>
+          <input type="text" placeholder="號碼" data-field-sub="evidence.invoiceNo" value="${esc(val.invoiceNo)}" style="width:120px" ${dis}>
+        </div>
+        <div class="chip-group" style="margin-bottom:8px;">
+          <span class="chip ${val.receipt?'selected':''}" ${locked?'':`data-evi-toggle="receipt"`}>收據</span>
+          <input type="text" placeholder="張數" data-field-sub="evidence.receiptCount" value="${esc(val.receiptCount)}" style="width:70px" ${dis}>
+        </div>
+        <div class="chip-group">
+          <span class="chip ${val.other?'selected':''}" ${locked?'':`data-evi-toggle="other"`}>其他</span>
+          <input type="text" placeholder="說明" data-field-sub="evidence.otherText" value="${esc(val.otherText)}" style="width:160px" ${dis}>
+        </div>
+      </div>`;
+    case 'payMethod':
+      return `<div class="field-block"><label class="flabel">${f.label}</label>
+        <div class="chip-group">
+          ${['現金','匯款','支票'].map(o=>`<span class="chip ${val.method===o?'selected':''}" ${locked?'':`data-pay-method="${o}"`}>${o}</span>`).join('')}
+          <input type="text" placeholder="支票天期" data-field-sub="pay_method.checkDays" value="${esc(val.checkDays)}" style="width:100px" ${dis}>
+        </div></div>`;
+    case 'itemTable':
+      return itemTableHTML(f, val, locked);
+    default: return '';
+  }
+}
+
+function itemTableHTML(f, rows, locked){
+  const total = rows.reduce((s,r)=>{
+    const amtCol = f.columns.find(c=>c.numeric && (c.key==='amount'));
+    if(!amtCol) return s;
+    let v = r.amount;
+    const computedCol = f.columns.find(c=>c.computed);
+    if(computedCol){ v = (parseFloat(r.qty)||0) * (parseFloat(r.price)||0); }
+    return s + (parseFloat(v)||0);
+  },0);
+  return `<div class="field-block">
+    <label class="flabel">${f.label}</label>
+    <table class="item-table" data-item-table="${f.key}">
+      <thead><tr>${f.columns.map(c=>`<th>${c.label}</th>`).join('')}<th></th></tr></thead>
+      <tbody>
+        ${rows.map((r,i)=>`<tr data-row="${i}">
+          ${f.columns.map(c=>{
+            if(c.computed){
+              const v = (parseFloat(r.qty)||0)*(parseFloat(r.price)||0);
+              return `<td><input type="text" value="${v?v.toLocaleString():''}" disabled></td>`;
+            }
+            return `<td><input type="${c.numeric?'number':'text'}" data-item-cell="${f.key}.${i}.${c.key}" value="${esc(r[c.key])}" ${locked?'disabled':''}></td>`;
+          }).join('')}
+          <td>${locked?'':`<span class="rm" data-item-rm="${f.key}.${i}">✕</span>`}</td>
+        </tr>`).join('')}
+      </tbody>
+    </table>
+    ${locked? '' : `<button class="btn small outline" data-item-add="${f.key}">＋ 新增一列</button>`}
+    <div class="total-line"><span>合計</span><span>${total.toLocaleString()}</span></div>
+  </div>`;
+}
+
+/* ---- sign section within fillForm ---- */
+function signSectionHTML(f, tpl){
+  const memberOptions = STATE.roster.filter(r=>true);
+  if(f.status==='draft'){
+    const lastRejection = (f.rejections && f.rejections.length)? f.rejections[f.rejections.length-1] : null;
+    return `
+    ${lastRejection? `<div class="lock-note" style="background:var(--amber-soft);color:#7a5a10;">↩ 此表單曾被主管退回修改（${fmtTs(lastRejection.at)}）${lastRejection.reason? `，原因：${esc(lastRejection.reason)}` : ''}。請修改後重新送出簽名。</div>`:''}
+    <div class="card-panel">
+      <div class="section-title">送出簽名（${tpl.signerLabel}）</div>
+      <p class="page-sub" style="margin-bottom:12px;">選擇填寫此表單的人員，系統會自動蓋上該人員預先建檔的簽名，並將表單送交主管簽核。</p>
+      <div class="sig-select">
+        <select id="applicantSelect">
+          <option value="">請選擇人員…</option>
+          ${STATE.roster.map(r=>`<option value="${esc(r.name)}">${esc(r.name)}${r.role==='manager'?'（主管）':''}</option>`).join('')}
+        </select>
+        <div class="sig-preview-box empty" id="applicantSigPreview">尚未選擇</div>
+        <button class="btn primary" id="submitApplicantSign" disabled>簽名並送出</button>
+      </div>
+      ${STATE.roster.length===0? `<div class="hint">目前尚未有人建檔簽名，請先到「簽名建檔」頁面新增。</div>`:''}
+      <div style="margin-top:14px;"><button class="btn outline small" id="saveDraftBtn">先儲存草稿</button></div>
+    </div>`;
+  }
+  return signedSummaryHTML(f, tpl);
+}
+
+function statusTrackHTML(f){
+  const steps = [
+    {key:'draft', lbl:'填寫中'},
+    {key:'pending_manager', lbl:'待主管簽核'},
+    {key:'completed', lbl:'完成／可列印'},
+  ];
+  const order = ['draft','pending_manager','completed'];
+  const curIdx = order.indexOf(f.status);
+  return `<div class="status-track">${steps.map((s,i)=>{
+    let cls='';
+    if(i<curIdx) cls='done'; else if(i===curIdx) cls='active';
+    return `<div class="status-step ${cls}"><div class="bar"></div><div class="dot">${i+1}</div><div class="lbl">${s.lbl}</div></div>`;
+  }).join('')}</div>`;
+}
+
+function signedSummaryHTML(f, tpl){
+  let html = `<div class="card-panel"><div class="section-title">簽核紀錄</div>`;
+  html += signedRowHTML(tpl.signerLabel, f.applicant);
+  if(f.manager || f.status==='completed' || f.status==='pending_manager'){
+    html += signedRowHTML(tpl.managerLabel+'（主管）', f.manager);
+  }
+  if(f.status==='pending_manager'){
+    html += `<p class="hint" style="margin-top:10px;">已送出，等待主管於「主管簽核佇列」完成簽名。</p>`;
+  }
+  if(f.status==='completed'){
+    html += `<div style="margin-top:16px;"><button class="btn primary" data-print="${f.id}">前往列印</button></div>`;
+  }
+  html += `</div>`;
+  return html;
+}
+function signedRowHTML(label, sig){
+  if(!sig){
+    return `<div class="roster-item"><div class="who"><div class="sig-thumb" style="color:var(--gray);font-size:11px;">未簽</div><div>${label}</div></div></div>`;
+  }
+  return `<div class="roster-item">
+    <div class="who">
+      <div class="sig-thumb"><img src="${sig.signature}"></div>
+      <div><div style="font-weight:700;">${label}</div><div class="sub-line" style="color:var(--gray);font-size:11.5px;">${esc(sig.name)} ・ ${fmtTs(sig.signedAt)}</div></div>
+    </div>
+  </div>`;
+}
+
+/* ================= Form detail (read-only open from dashboard) ================= */
+function formDetailHTML(){
+  // reuse fillForm renderer since draft holds the loaded form (locked automatically if not draft)
+  return fillFormHTML();
+}
+
+/* ================= Manager queue ================= */
+function managerQueueHTML(){
+  const pending = STATE.forms.filter(f=>f.status==='pending_manager');
+  return `
+    <h1 class="page-title">主管簽核佇列</h1>
+    <p class="page-sub">${STATE.managerMode? '以主管身份簽核以下表單。簽名後表單將立即鎖定並可列印。' : '開啟右上角「切換為主管模式」後即可在此簽核。'}</p>
+    ${pending.length? pending.map(f=>{
+      const tpl = TEMPLATES[f.templateId];
+      return `<div class="list-row" data-open-form="${f.id}">
+        <div class="meta">
+          <div class="title-line"><span class="badge pending">待簽核</span> <span>${tpl.code} ${tpl.name}</span></div>
+          <div class="sub-line">申請人：${esc(f.applicant.name)} 已於 ${fmtTs(f.applicant.signedAt)} 簽名</div>
+        </div>
+        <span style="color:var(--gray);">›</span>
+      </div>`;
+    }).join('') : `<div class="empty">目前沒有待簽核的表單。</div>`}
+  `;
+}
+
+/* ================= Roster (signature management) ================= */
+function rosterHTML(){
+  return `
+    <h1 class="page-title">簽名建檔</h1>
+    <p class="page-sub">先幫每位組員（與主管）建立簽名檔，之後填表單或簽核時只要選擇姓名，就會自動蓋上簽名。</p>
+    <button class="btn primary" id="openAddSig">＋ 新增簽名</button>
+    <div style="height:16px;"></div>
+    ${STATE.roster.length? STATE.roster.map(r=>`
+      <div class="roster-item">
+        <div class="who">
+          <div class="sig-thumb"><img src="${r.signatureDataUrl}"></div>
+          <div>
+            <div style="font-weight:700;display:flex;align-items:center;gap:8px;">${esc(r.name)} <span class="role-tag ${r.role==='manager'?'manager':''}">${r.role==='manager'?'主管':'組員'}</span></div>
+            <div class="sub-line">建檔於 ${fmtTs(r.createdAt)}</div>
+          </div>
+        </div>
+        <button class="btn small ghost" data-del-roster="${r.id}">刪除</button>
+      </div>
+    `).join('') : `<div class="empty">尚未建立任何簽名，點選上方「新增簽名」開始。</div>`}
+  `;
+}
+
+function signPadModalHTML(){
+  return `
+  <div class="modal-backdrop" id="sigModalBackdrop">
+    <div class="modal">
+      <h3>新增簽名檔</h3>
+      <div class="field-block">
+        <label class="flabel">姓名</label>
+        <input type="text" id="padNameInput" placeholder="輸入姓名" value="${esc(STATE.padName)}">
+      </div>
+      <div class="field-block">
+        <label class="flabel">身分</label>
+        <div class="chip-group">
+          <span class="chip ${STATE.padRole==='member'?'selected':''}" data-role-chip="member">組員</span>
+          <span class="chip ${STATE.padRole==='manager'?'selected':''}" data-role-chip="manager">主管（您本人）</span>
+        </div>
+      </div>
+      <div class="field-block">
+        <label class="flabel">請在下方簽名</label>
+        <canvas class="pad" id="sigCanvas" width="600" height="200"></canvas>
+        <div class="hint">滑鼠或觸控皆可簽名。</div>
+      </div>
+      <div class="modal-actions">
+        <button class="btn ghost" id="clearPad">清除</button>
+        <button class="btn outline" id="cancelSigModal">取消</button>
+        <button class="btn primary" id="saveSigBtn">儲存簽名</button>
+      </div>
+    </div>
+  </div>`;
+}
+
+function printFileName(f, tpl){
+  const base = f.formName? f.formName : `${tpl.name}_${f.applicant? f.applicant.name:''}`;
+  return `${tpl.code}_${base}`.replace(/[\\/:*?"<>|]/g,'').trim();
+}
+
+/* All body rows in every template are laid out on a 6-column grid;
+   keep the signature row's colspans summing to 6 too so table-layout
+   stays consistent across rows (avoids column-width collapse). */
+function sigColspans(n){
+  const GRID = 6;
+  if(n===3) return [2,2,2];
+  if(n===5) return [1,1,2,1,1];
+  const base = Math.floor(GRID/n);
+  const rem = GRID - base*n;
+  const arr = Array(n).fill(base);
+  for(let i=0;i<rem;i++) arr[Math.floor(n/2)] += 1;
+  return arr;
+}
+
+/* ================= Print view ================= */
+function printViewHTML(){
+  const f = STATE.forms.find(x=>x.id===STATE.currentFormId) || STATE.draft;
+  const tpl = TEMPLATES[f.templateId];
+  document.title = printFileName(f, tpl);
+  return `
+  <div class="print-toolbar">
+    <button class="back-link" data-nav="dashboard" style="margin:0;">← 返回總覽</button>
+    <button class="btn primary" id="doPrint">🖨 列印</button>
+  </div>
+  <div class="print-wrap"><div class="sheet">
+    ${printSheetInnerHTML(f, tpl)}
+  </div></div>`;
+}
+
+function printSheetInnerHTML(f, tpl){
+  const d = f.data;
+  const rows = [];
+  const push = (label, val, span)=> rows.push({label,val,span:span||1});
+
+  let bodyRows = '';
+
+  if(tpl.id==='B01'){
+    bodyRows = `
+      <tr><td class="label">擬用印公司名</td><td colspan="2">${esc(d.seal_company)}</td><td class="label">申請單位</td><td colspan="2">${esc(d.apply_unit)}</td></tr>
+      <tr><td class="label">申請日期</td><td colspan="2">${esc(d.apply_date)}</td><td class="label">文件保管人</td><td colspan="2">${esc(d.doc_keeper)}</td></tr>
+      <tr><td class="label">文件歸檔日</td><td colspan="5">${esc(d.archive_date)}</td></tr>
+      <tr><td class="label">事由</td><td colspan="5">${nl2br(d.reason)}</td></tr>
+      <tr><td class="label">用印文件類型</td><td colspan="5">${chkText(d.doc_type)}</td></tr>
+      <tr><td class="label">所需用章類型</td><td colspan="5">${chkText(d.seal_type)}</td></tr>
+    `;
+  } else if(tpl.id==='B02'){
+    bodyRows = `
+      <tr><td class="label">需求類型</td><td colspan="2">${esc(d.req_type)}</td><td class="label">申請日期</td><td colspan="2">${esc(d.apply_date)}</td></tr>
+      <tr><td class="label">申請單位</td><td colspan="2">${esc(d.apply_unit)}</td><td class="label">評估附件</td><td colspan="2">${esc(d.eval_attach)}</td></tr>
+      <tr><td class="label">需求項目</td><td colspan="5">${esc(d.req_item)}</td></tr>
+      <tr><td class="label">事由說明</td><td colspan="5">${nl2br(d.reason)}</td></tr>
+      <tr><td class="label">申請數量</td><td>${esc(d.qty)}</td><td class="label">預計動支金額</td><td>${esc(d.budget)}</td><td class="label">預計需求日期</td><td>${esc(d.need_date)}</td></tr>
+    `;
+  } else if(tpl.id==='B03'||tpl.id==='B04'){
+    bodyRows = `
+      <tr><td class="label">申請日期</td><td colspan="2">${esc(d.apply_date)}</td><td class="label">受款人</td><td colspan="2">${esc(d.payee)}</td></tr>
+      <tr><td class="label" colspan="1">品項</td><td colspan="5">${itemTableToHtml(TEMPLATES[tpl.id].fields.find(x=>x.key==='items'), d.items)}</td></tr>
+      <tr><td class="label">檢附憑證</td><td colspan="5">${evidenceText(d.evidence)}</td></tr>
+      <tr><td class="label">付款期限</td><td colspan="2">${esc(d.pay_deadline)}</td><td class="label">付款方式</td><td colspan="2">${payMethodText(d.pay_method)}</td></tr>
+      <tr><td class="label">匯款銀行</td><td>${esc(d.bank)}</td><td class="label">戶名</td><td>${esc(d.account_name)}</td><td class="label">帳號</td><td>${esc(d.account_no)}</td></tr>
+      <tr><td class="label">已預支</td><td>${esc(d.prepaid)}</td><td class="label">應補</td><td>${esc(d.to_supplement)}</td><td class="label">應退</td><td>${esc(d.to_refund)}</td></tr>
+    `;
+  } else if(tpl.id==='B05'){
+    bodyRows = `
+      <tr><td class="label">申請日期</td><td colspan="2">${esc(d.apply_date)}</td><td class="label">申請部門</td><td colspan="2">${esc(d.apply_dept)}</td></tr>
+      <tr><td class="label">款項歸屬部門</td><td colspan="5">${esc(d.fund_dept)}</td></tr>
+      <tr><td class="label">品項</td><td colspan="5">${itemTableToHtml(TEMPLATES.B05.fields.find(x=>x.key==='items'), d.items)}</td></tr>
+      <tr><td class="label">檢附憑證</td><td colspan="5">${evidenceText(d.evidence)}</td></tr>
+      <tr><td class="label">預支金額</td><td colspan="2">${esc(d.prepaid_amount)}</td><td class="label">預支日期</td><td colspan="2">${esc(d.prepaid_date)}</td></tr>
+    `;
+  } else if(tpl.id==='B07'){
+    bodyRows = `
+      <tr><td class="label">申請日期</td><td colspan="2">${esc(d.apply_date)}</td><td class="label">申請部門</td><td colspan="2">${esc(d.apply_dept)}</td></tr>
+      <tr><td class="label">品項</td><td colspan="5">${itemTableToHtml(TEMPLATES.B07.fields.find(x=>x.key==='items'), d.items)}</td></tr>
+      <tr><td class="label">檢附憑證</td><td colspan="5">${evidenceText(d.evidence)}</td></tr>
+      <tr><td class="label">領款人簽收</td><td colspan="5">${esc(d.receiver_note)}</td></tr>
+    `;
+  } else if(tpl.id==='B09'){
+    bodyRows = `
+      <tr><td class="label">申請日期</td><td colspan="2">${esc(d.apply_date)}</td><td class="label">所屬部門</td><td colspan="2">${esc(d.dept)}</td></tr>
+      <tr><td class="label">客戶名稱</td><td colspan="5">${esc(d.customer_name)}</td></tr>
+      <tr><td class="label">客戶統一編號</td><td colspan="2">${esc(d.customer_tax_id)}</td><td class="label">客戶電子郵件</td><td colspan="2">${esc(d.customer_email)}</td></tr>
+      <tr><td class="label">品項</td><td colspan="5">${itemTableToHtml(TEMPLATES.B09.fields.find(x=>x.key==='items'), d.items)}</td></tr>
+      <tr><td class="label">稅額</td><td colspan="2">${esc(d.tax)}</td><td class="label">電子發票張數</td><td colspan="2">${esc(d.invoice_qty)}</td></tr>
+    `;
+  }
+
+  const chain = tpl.approvalChain;
+  const spans = sigColspans(chain.length);
+  const sigCells = chain.map((role,i)=>{
+    let sig = null;
+    if(role===tpl.signerLabel) sig = f.applicant;
+    else if(role===tpl.managerLabel) sig = f.manager;
+    return `<td class="center" colspan="${spans[i]}">
+      <div class="sig-role-label">${role}</div>
+      <div class="sig-cell">
+        ${sig? `<img src="${sig.signature}"><div class="ts">${esc(sig.name)} ${fmtTs(sig.signedAt)}</div>` : ''}
+      </div>
+    </td>`;
+  }).join('');
+
+  return `
+    <div class="code-tag">${tpl.code}${f.formName? ` ・ ${esc(f.formName)}` : ''}</div>
+    <div class="head"><img src="${LOGO_SRC}"><div class="co">${COMPANY}</div></div>
+    <div class="head-title">${tpl.name}</div>
+    <table class="doc">
+      <tbody>
+        ${bodyRows}
+        <tr>${sigCells}</tr>
+      </tbody>
+    </table>
+    ${tpl.footNote? `<div class="foot-note">${nl2br(tpl.footNote)}</div>`:''}
+  `;
+}
+
+function itemTableToHtml(f, rows){
+  const cols = f.columns;
+  const total = rows.reduce((s,r)=>{
+    if(f.key==='items'){
+      const computedCol = cols.find(c=>c.computed);
+      let v = r.amount;
+      if(computedCol) v = (parseFloat(r.qty)||0)*(parseFloat(r.price)||0);
+      return s + (parseFloat(v)||0);
+    }
+    return s;
+  },0);
+  return `<table class="doc" style="margin:0;"><tbody>
+    <tr>${cols.map(c=>`<td class="label">${c.label}</td>`).join('')}</tr>
+    ${rows.map(r=>`<tr>${cols.map(c=>{
+      if(c.computed){ const v=(parseFloat(r.qty)||0)*(parseFloat(r.price)||0); return `<td>${v?v.toLocaleString():''}</td>`; }
+      return `<td>${esc(r[c.key])}</td>`;
+    }).join('')}</tr>`).join('')}
+    <tr><td colspan="${cols.length-1}" style="text-align:right;font-weight:700;">合計</td><td style="font-weight:700;">${total.toLocaleString()}</td></tr>
+  </tbody></table>`;
+}
+function chkText(v){
+  const parts = v.selected.slice();
+  if(v.other) parts.push('其他：'+v.other);
+  return parts.length? parts.join('、') : '（未勾選）';
+}
+function evidenceText(v){
+  const parts=[];
+  if(v.invoice) parts.push(`發票 ${v.invoiceCount||''} 張，號碼：${v.invoiceNo||''}`);
+  if(v.receipt) parts.push(`收據 ${v.receiptCount||''} 張`);
+  if(v.other) parts.push(`其他：${v.otherText||''}`);
+  return parts.length? parts.join('；') : '（未填寫）';
+}
+function payMethodText(v){
+  if(!v.method) return '';
+  if(v.method==='支票') return `支票（天期：${v.checkDays||''}）`;
+  return v.method;
+}
+
+/* ============================================================
+   Event wiring
+   ============================================================ */
+function wireGlobalEvents(){
+  document.querySelectorAll('[data-nav]').forEach(el=>{
+    el.addEventListener('click', ()=> setView(el.getAttribute('data-nav')));
+  });
+  const modeToggle = document.getElementById('modeToggle');
+  if(modeToggle){
+    modeToggle.addEventListener('click', ()=>{
+      if(STATE.managerMode){
+        STATE.managerMode = false;
+        render();
+      } else {
+        openPasswordModal();
+      }
+    });
+  }
+  document.querySelectorAll('[data-open-form]').forEach(el=>{
+    el.addEventListener('click', async (e)=>{
+      if(e.target.closest('[data-print]')) return;
+      const id = el.getAttribute('data-open-form');
+      const f = STATE.forms.find(x=>x.id===id);
+      STATE.draft = JSON.parse(JSON.stringify(f));
+      STATE.currentFormId = id;
+      setView('fillForm');
+    });
+  });
+  document.querySelectorAll('[data-print]').forEach(el=>{
+    el.addEventListener('click', (e)=>{
+      e.stopPropagation();
+      STATE.currentFormId = el.getAttribute('data-print');
+      setView('printView');
+    });
+  });
+}
+
+function wireViewEvents(){
+  if(STATE.view==='dashboard'){
+    const s = document.getElementById('fStatus');
+    const m = document.getElementById('fMine');
+    if(s) s.addEventListener('change', ()=>{ STATE.filterStatus = s.value; render(); });
+    if(m) m.addEventListener('change', ()=>{ STATE.filterMine = m.value; render(); });
+  }
+  if(STATE.view==='newForm'){
+    document.querySelectorAll('[data-pick-template]').forEach(el=>{
+      el.addEventListener('click', ()=>{
+        const id = el.getAttribute('data-pick-template');
+        STATE.draft = newDraft(id);
+        STATE.currentFormId = null;
+        setView('fillForm');
+      });
+    });
+  }
+  if(STATE.view==='fillForm'){
+    wireFillFormEvents();
+  }
+  if(STATE.view==='managerQueue'){
+    // list rows already wired globally via data-open-form
+  }
+  if(STATE.view==='roster'){
+    wireRosterEvents();
+  }
+  if(STATE.view==='printView'){
+    const b = document.getElementById('doPrint');
+    if(b) b.addEventListener('click', ()=> window.print());
+  }
+}
+
+function persistDraftField(mutator){
+  mutator(STATE.draft);
+  STATE.draft.updatedAt = Date.now();
+}
+
+function wireFillFormEvents(){
+  const f = STATE.draft;
+  const tpl = TEMPLATES[f.templateId];
+  const locked = isLocked(f);
+
+  const formNameInput = document.getElementById('formNameInput');
+  if(formNameInput && !locked){
+    formNameInput.addEventListener('input', ()=>{
+      f.formName = formNameInput.value;
+    });
+  }
+
+  if(!locked){
+    document.querySelectorAll('[data-field]').forEach(el=>{
+      el.addEventListener('input', ()=>{
+        f.data[el.getAttribute('data-field')] = el.value;
+      });
+    });
+    document.querySelectorAll('[data-field-sub]').forEach(el=>{
+      el.addEventListener('input', ()=>{
+        const [k, sub] = el.getAttribute('data-field-sub').split('.');
+        f.data[k][sub] = el.value;
+      });
+    });
+    document.querySelectorAll('[data-radio]').forEach(el=>{
+      el.addEventListener('click', ()=>{
+        f.data[el.getAttribute('data-radio')] = el.getAttribute('data-val');
+        render();
+      });
+    });
+    document.querySelectorAll('[data-chip]').forEach(el=>{
+      el.addEventListener('click', ()=>{
+        const key = el.getAttribute('data-chip'); const val = el.getAttribute('data-val');
+        const arr = f.data[key].selected;
+        const idx = arr.indexOf(val);
+        if(idx>=0) arr.splice(idx,1); else arr.push(val);
+        render();
+      });
+    });
+    document.querySelectorAll('[data-evi-toggle]').forEach(el=>{
+      el.addEventListener('click', ()=>{
+        const k = el.getAttribute('data-evi-toggle');
+        f.data.evidence[k] = !f.data.evidence[k];
+        render();
+      });
+    });
+    document.querySelectorAll('[data-pay-method]').forEach(el=>{
+      el.addEventListener('click', ()=>{
+        f.data.pay_method.method = el.getAttribute('data-pay-method');
+        render();
+      });
+    });
+    document.querySelectorAll('[data-item-cell]').forEach(el=>{
+      el.addEventListener('input', ()=>{
+        const [fkey, idx, ckey] = el.getAttribute('data-item-cell').split('.');
+        const rowIdx = parseInt(idx);
+        f.data[fkey][rowIdx][ckey] = el.value;
+        const fld = tpl.fields.find(x=>x.key===fkey);
+        const table = el.closest('table');
+        const computedCol = fld.columns.find(c=>c.computed);
+        // update this row's computed (disabled) cell in place, no full re-render, so focus is kept
+        if(computedCol){
+          const tr = el.closest('tr');
+          const computedColIdx = fld.columns.indexOf(computedCol);
+          const computedInput = tr.querySelectorAll('td input')[computedColIdx];
+          if(computedInput){
+            const row = f.data[fkey][rowIdx];
+            const v = (parseFloat(row.qty)||0) * (parseFloat(row.price)||0);
+            computedInput.value = v? v.toLocaleString() : '';
+          }
+        }
+        // live-update total without full re-render for smooth typing
+        const totalLine = table.closest('.field-block').querySelector('.total-line span:last-child');
+        if(totalLine){
+          const total = f.data[fkey].reduce((s,r)=>{
+            let v = r.amount;
+            if(computedCol) v=(parseFloat(r.qty)||0)*(parseFloat(r.price)||0);
+            return s+(parseFloat(v)||0);
+          },0);
+          totalLine.textContent = total.toLocaleString();
+        }
+      });
+    });
+    document.querySelectorAll('[data-item-add]').forEach(el=>{
+      el.addEventListener('click', ()=>{
+        const fkey = el.getAttribute('data-item-add');
+        const fld = tpl.fields.find(x=>x.key===fkey);
+        f.data[fkey].push(blankItemRow(fld));
+        render();
+      });
+    });
+    document.querySelectorAll('[data-item-rm]').forEach(el=>{
+      el.addEventListener('click', ()=>{
+        const [fkey, idx] = el.getAttribute('data-item-rm').split('.');
+        if(f.data[fkey].length>1) f.data[fkey].splice(parseInt(idx),1);
+        render();
+      });
+    });
+
+    const saveDraftBtn = document.getElementById('saveDraftBtn');
+    if(saveDraftBtn) saveDraftBtn.addEventListener('click', async ()=>{
+      await persistFormNow(f, 'draft');
+      showToast('草稿已儲存');
+    });
+
+    const sel = document.getElementById('applicantSelect');
+    const preview = document.getElementById('applicantSigPreview');
+    const submitBtn = document.getElementById('submitApplicantSign');
+    if(sel){
+      sel.addEventListener('change', ()=>{
+        const person = STATE.roster.find(r=>r.name===sel.value);
+        if(person){
+          preview.className='sig-preview-box';
+          preview.innerHTML = `<img src="${person.signatureDataUrl}">`;
+          submitBtn.disabled = false;
+        } else {
+          preview.className='sig-preview-box empty';
+          preview.innerHTML = '尚未選擇';
+          submitBtn.disabled = true;
+        }
+      });
+    }
+    if(submitBtn){
+      submitBtn.addEventListener('click', async ()=>{
+        const person = STATE.roster.find(r=>r.name===sel.value);
+        if(!person) return;
+        f.applicant = { name: person.name, signature: person.signatureDataUrl, signedAt: Date.now() };
+        f.status = 'pending_manager';
+        await persistFormNow(f, 'pending_manager');
+        showToast('已簽名並送出主管簽核');
+        render();
+      });
+    }
+  }
+
+  const printBtn = document.querySelector('[data-print]');
+  // handled globally
+}
+
+async function persistFormNow(f, status){
+  f.status = status || f.status;
+  f.updatedAt = Date.now();
+  await saveForm(f);
+  if(!STATE.forms.find(x=>x.id===f.id)){
+    const ids = await loadFormIds();
+    ids.push(f.id);
+    await saveFormIds(ids);
+  }
+  await bootAndRenderSilent();
+}
+async function bootAndRenderSilent(){
+  STATE.roster = await loadRoster();
+  const ids = await loadFormIds();
+  const forms = await Promise.all(ids.map(loadForm));
+  STATE.forms = forms.filter(Boolean).sort((a,b)=> b.updatedAt - a.updatedAt);
+}
+
+/* ---- Manager signing ---- */
+async function managerSign(personName){
+  const f = STATE.draft; // use the live draft so any manager edits are included
+  const person = STATE.roster.find(r=>r.name===personName && r.role==='manager');
+  if(!f || !person) return;
+  f.manager = { name: person.name, signature: person.signatureDataUrl, signedAt: Date.now() };
+  f.status = 'completed';
+  await persistFormNow(f, 'completed');
+}
+
+/* ---- Manager reject: sends the form back to draft so the applicant can revise ---- */
+async function managerReject(reason){
+  const f = STATE.draft;
+  if(!f) return;
+  f.rejections = f.rejections || [];
+  f.rejections.push({ reason: reason||'', at: Date.now() });
+  f.applicant = null;
+  f.manager = null;
+  f.status = 'draft';
+  await persistFormNow(f, 'draft');
+}
+
+/* ---- Roster events ---- */
+function wireRosterEvents(){
+  const openBtn = document.getElementById('openAddSig');
+  if(openBtn) openBtn.addEventListener('click', ()=>{
+    STATE.padName=''; STATE.padRole='member';
+    openSigModal();
+  });
+  document.querySelectorAll('[data-del-roster]').forEach(el=>{
+    el.addEventListener('click', async ()=>{
+      const id = el.getAttribute('data-del-roster');
+      STATE.roster = STATE.roster.filter(r=>r.id!==id);
+      await saveRoster(STATE.roster);
+      render();
+    });
+  });
+}
+
+function openSigModal(){
+  const host = document.createElement('div');
+  host.innerHTML = signPadModalHTML();
+  document.body.appendChild(host.firstElementChild);
+  const canvas = document.getElementById('sigCanvas');
+  const ctx = canvas.getContext('2d');
+  ctx.lineWidth = 2.4; ctx.lineCap='round'; ctx.strokeStyle = '#1c1917';
+  let drawing=false, hasInk=false;
+  function pos(e){
+    const rect = canvas.getBoundingClientRect();
+    const cx = (e.touches? e.touches[0].clientX : e.clientX) - rect.left;
+    const cy = (e.touches? e.touches[0].clientY : e.clientY) - rect.top;
+    return { x: cx * (canvas.width/rect.width), y: cy * (canvas.height/rect.height) };
+  }
+  function start(e){ drawing=true; hasInk=true; const p=pos(e); ctx.beginPath(); ctx.moveTo(p.x,p.y); e.preventDefault(); }
+  function move(e){ if(!drawing) return; const p=pos(e); ctx.lineTo(p.x,p.y); ctx.stroke(); e.preventDefault(); }
+  function end(){ drawing=false; }
+  canvas.addEventListener('mousedown', start);
+  canvas.addEventListener('mousemove', move);
+  window.addEventListener('mouseup', end);
+  canvas.addEventListener('touchstart', start, {passive:false});
+  canvas.addEventListener('touchmove', move, {passive:false});
+  canvas.addEventListener('touchend', end);
+
+  document.getElementById('clearPad').addEventListener('click', ()=>{
+    ctx.clearRect(0,0,canvas.width,canvas.height); hasInk=false;
+  });
+  document.getElementById('cancelSigModal').addEventListener('click', closeSigModal);
+  document.getElementById('sigModalBackdrop').addEventListener('click', (e)=>{
+    if(e.target.id==='sigModalBackdrop') closeSigModal();
+  });
+  document.querySelectorAll('[data-role-chip]').forEach(el=>{
+    el.addEventListener('click', ()=>{
+      STATE.padRole = el.getAttribute('data-role-chip');
+      document.querySelectorAll('[data-role-chip]').forEach(c=>c.classList.remove('selected'));
+      el.classList.add('selected');
+    });
+  });
+  document.getElementById('saveSigBtn').addEventListener('click', async ()=>{
+    const name = document.getElementById('padNameInput').value.trim();
+    if(!name){ alert('請輸入姓名'); return; }
+    if(!hasInk){ alert('請簽名後再儲存'); return; }
+    const dataUrl = canvas.toDataURL('image/png');
+    const entry = { id:newId(), name, role: STATE.padRole, signatureDataUrl: dataUrl, createdAt: Date.now() };
+    STATE.roster = STATE.roster.filter(r=>r.name!==name); // replace existing
+    STATE.roster.push(entry);
+    await saveRoster(STATE.roster);
+    closeSigModal();
+    render();
+  });
+}
+function closeSigModal(){
+  const el = document.getElementById('sigModalBackdrop');
+  if(el) el.remove();
+}
+
+/* ---- Manager-mode password gate ---- */
+function passwordModalHTML(){
+  return `
+  <div class="modal-backdrop" id="pwModalBackdrop">
+    <div class="modal" style="max-width:340px;">
+      <h3>切換為主管模式</h3>
+      <p class="page-sub" style="margin:0 0 14px;">請輸入主管密碼以繼續。</p>
+      <div class="field-block">
+        <label class="flabel">密碼</label>
+        <input type="password" id="pwInput" placeholder="請輸入密碼" style="width:100%;" autocomplete="off">
+        <div class="hint" id="pwError" style="color:#a83a2f;display:none;">密碼錯誤，請再試一次。</div>
+      </div>
+      <div class="modal-actions">
+        <button class="btn outline" id="pwCancel">取消</button>
+        <button class="btn primary" id="pwSubmit">確認</button>
+      </div>
+    </div>
+  </div>`;
+}
+function openPasswordModal(){
+  const host = document.createElement('div');
+  host.innerHTML = passwordModalHTML();
+  document.body.appendChild(host.firstElementChild);
+  const input = document.getElementById('pwInput');
+  const err = document.getElementById('pwError');
+  input.focus();
+  function tryUnlock(){
+    if(input.value === MANAGER_PASSWORD){
+      closePasswordModal();
+      STATE.managerMode = true;
+      render();
+      showToast('已切換為主管模式');
+    } else {
+      err.style.display = 'block';
+      input.value = '';
+      input.focus();
+    }
+  }
+  input.addEventListener('keydown', (e)=>{ if(e.key==='Enter') tryUnlock(); });
+  document.getElementById('pwSubmit').addEventListener('click', tryUnlock);
+  document.getElementById('pwCancel').addEventListener('click', closePasswordModal);
+  document.getElementById('pwModalBackdrop').addEventListener('click', (e)=>{
+    if(e.target.id==='pwModalBackdrop') closePasswordModal();
+  });
+}
+function closePasswordModal(){
+  const el = document.getElementById('pwModalBackdrop');
+  if(el) el.remove();
+}
+
+function showToast(msg){
+  let t = document.createElement('div');
+  t.textContent = msg;
+  t.style.cssText = 'position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:#1c1917;color:#fff;padding:10px 20px;border-radius:99px;font-size:13px;z-index:999;box-shadow:0 8px 24px rgba(0,0,0,.25);';
+  document.body.appendChild(t);
+  setTimeout(()=> t.remove(), 2200);
+}
+
+/* ---- Manager queue open -> sign dialog (override formDetail render when managerMode) ---- */
+document.addEventListener('click', function(e){
+  // nothing extra; managerQueue rows open formDetail via data-open-form (global wiring)
+});
+
+/* Patch: when opening a form from the managerQueue while in manager mode & status pending_manager,
+   show a manager sign panel instead of the standard applicant sign panel. */
+const _origSignSectionHTML = signSectionHTML;
+signSectionHTML = function(f, tpl){
+  if(f.status==='pending_manager' && STATE.managerMode){
+    return managerSignSectionHTML(f, tpl);
+  }
+  return _origSignSectionHTML(f, tpl);
+};
+
+function managerSignSectionHTML(f, tpl){
+  const managers = STATE.roster.filter(r=>r.role==='manager');
+  return `
+    <div class="card-panel">
+      <div class="section-title">主管簽核（${tpl.managerLabel}）</div>
+      ${signedRowHTML(tpl.signerLabel, f.applicant)}
+      <p class="page-sub" style="margin:14px 0 12px;">請選擇您的姓名並完成簽名，簽名後表單將立即鎖定並可列印；如內容有問題，也可以直接駁回退給申請人修改。</p>
+      <div class="sig-select">
+        <select id="managerSelect">
+          <option value="">請選擇主管…</option>
+          ${managers.map(r=>`<option value="${esc(r.name)}">${esc(r.name)}</option>`).join('')}
+        </select>
+        <div class="sig-preview-box empty" id="managerSigPreview">尚未選擇</div>
+        <button class="btn primary" id="submitManagerSign" disabled>簽名並完成</button>
+        <button class="btn danger" id="openRejectBtn">駁回，退回修改</button>
+      </div>
+      ${managers.length===0? `<div class="hint">尚未建立主管簽名，請先到「簽名建檔」新增身分為「主管」的簽名。</div>`:''}
+    </div>
+  `;
+}
+
+/* extend wireFillFormEvents to also wire manager sign controls */
+const _origWireFillFormEvents = wireFillFormEvents;
+wireFillFormEvents = function(){
+  _origWireFillFormEvents();
+  const f = STATE.draft;
+
+  const saveEditBtn = document.getElementById('saveManagerEditBtn');
+  if(saveEditBtn){
+    saveEditBtn.addEventListener('click', async ()=>{
+      await persistFormNow(f, f.status);
+      showToast('修改已儲存');
+    });
+  }
+
+  if(f.status==='pending_manager' && STATE.managerMode){
+    const sel = document.getElementById('managerSelect');
+    const preview = document.getElementById('managerSigPreview');
+    const btn = document.getElementById('submitManagerSign');
+    if(sel){
+      sel.addEventListener('change', ()=>{
+        const person = STATE.roster.find(r=>r.name===sel.value && r.role==='manager');
+        if(person){
+          preview.className='sig-preview-box';
+          preview.innerHTML = `<img src="${person.signatureDataUrl}">`;
+          btn.disabled=false;
+        } else {
+          preview.className='sig-preview-box empty'; preview.innerHTML='尚未選擇'; btn.disabled=true;
+        }
+      });
+    }
+    if(btn){
+      btn.addEventListener('click', async ()=>{
+        await managerSign(sel.value);
+        showToast('已完成簽核，表單鎖定');
+        const updated = STATE.forms.find(x=>x.id===f.id) || f;
+        STATE.draft = JSON.parse(JSON.stringify(updated));
+        render();
+      });
+    }
+    const rejectBtn = document.getElementById('openRejectBtn');
+    if(rejectBtn){
+      rejectBtn.addEventListener('click', ()=> openRejectModal());
+    }
+  }
+};
+
+/* ---- Reject modal ---- */
+function rejectModalHTML(){
+  return `
+  <div class="modal-backdrop" id="rejectModalBackdrop">
+    <div class="modal">
+      <h3>駁回此表單</h3>
+      <p class="page-sub" style="margin:0 0 14px;">表單將退回「草稿」狀態，申請人需要修改內容後重新簽名送出。</p>
+      <div class="field-block">
+        <label class="flabel">駁回原因（選填，會顯示給申請人）</label>
+        <textarea id="rejectReasonInput" placeholder="例如：金額與憑證不符，請確認後再送一次"></textarea>
+      </div>
+      <div class="modal-actions">
+        <button class="btn outline" id="rejectCancel">取消</button>
+        <button class="btn danger" id="rejectConfirm">確認駁回</button>
+      </div>
+    </div>
+  </div>`;
+}
+function openRejectModal(){
+  const host = document.createElement('div');
+  host.innerHTML = rejectModalHTML();
+  document.body.appendChild(host.firstElementChild);
+  document.getElementById('rejectCancel').addEventListener('click', closeRejectModal);
+  document.getElementById('rejectModalBackdrop').addEventListener('click', (e)=>{
+    if(e.target.id==='rejectModalBackdrop') closeRejectModal();
+  });
+  document.getElementById('rejectConfirm').addEventListener('click', async ()=>{
+    const reason = document.getElementById('rejectReasonInput').value.trim();
+    await managerReject(reason);
+    closeRejectModal();
+    showToast('已駁回，表單退回草稿狀態');
+    setView('dashboard');
+  });
+}
+function closeRejectModal(){
+  const el = document.getElementById('rejectModalBackdrop');
+  if(el) el.remove();
+}
+
+/* ---------------- boot ---------------- */
+bootAndRender();
+</script>
+</body>
+</html>
